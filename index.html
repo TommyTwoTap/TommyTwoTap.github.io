@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tom Wakeen — Music, Apps & Library</title>
+  <title>Tom Wakeen — Music, Apps &amp; Library</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 antialiased min-h-screen flex flex-col">
@@ -83,17 +83,10 @@
       <div id="ebooks-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
 
-    <!-- Empty State -->
+    <!-- Empty / Loading State -->
     <div id="empty-state" class="hidden text-center py-12 text-slate-400 text-sm">
       No matching items found. Try a different search or clear your filter.
     </div>
-
-    <!-- Optional Future Ad / Sponsor Slot (Hidden until you want to use it) -->
-    <!--
-    <aside id="sponsor-slot" class="border border-dashed border-slate-800 rounded-xl p-6 text-center text-xs text-slate-500">
-      Future music sponsor / ad unit goes here
-    </aside>
-    -->
 
   </main>
 
@@ -101,46 +94,41 @@
     <p>&copy; <span id="year"></span> Tom Wakeen &middot; Hosted ad-free on GitHub Pages</p>
   </footer>
 
-  <!-- Edit all your links right here -->
   <script>
-   let HUB_DATA = { apps: [], videos: [], music: [], ebooks: [] };
-const DATA_URL = "https://tommytwotap.github.io/hub-data/data.json";
+    const DATA_URL = "https://tommytwotap.github.io/hub-data/data.json";
+    let HUB_DATA = { apps: [], videos: [], music: [], ebooks: [] };
+    let activeTag = "All";
+    let searchQuery = "";
 
-const searchInput = document.getElementById("search-input");
-const clearBtn = document.getElementById("clear-filters");
-const tagFiltersEl = document.getElementById("tag-filters");
-const statusEl = document.getElementById("results-status");
-const emptyStateEl = document.getElementById("empty-state");
+    const searchInput = document.getElementById("search-input");
+    const clearBtn = document.getElementById("clear-filters");
+    const tagFiltersEl = document.getElementById("tag-filters");
+    const statusEl = document.getElementById("results-status");
+    const emptyStateEl = document.getElementById("empty-state");
 
-async function loadHubData() {
-  emptyStateEl.textContent = "Loading hub items...";
-  emptyStateEl.classList.remove("hidden");
+    function getAllTags() {
+      const tags = new Set();
+      Object.values(HUB_DATA).flat().forEach(item => {
+        if (item && item.tag) tags.add(item.tag);
+      });
+      return ["All", ...Array.from(tags).sort()];
+    }
 
-  try {
-    const res = await fetch(DATA_URL, { cache: "no-store" });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    function renderTagButtons() {
+      const tags = getAllTags();
+      tagFiltersEl.innerHTML = tags.map(tag => {
+        const isActive = tag === activeTag;
+        const classes = isActive
+          ? "bg-amber-500 text-slate-950 border-amber-400 font-semibold"
+          : "bg-slate-950 text-slate-300 border-slate-700 hover:border-amber-500/60 hover:text-white";
+        return `<button type="button" data-tag="${tag}" class="px-3 py-1 rounded-full text-xs border transition ${classes}">${tag}</button>`;
+      }).join("");
 
-    const data = await res.json();
-    HUB_DATA = {
-      apps: Array.isArray(data.apps) ? data.apps : [],
-      videos: Array.isArray(data.videos) ? data.videos : [],
-      music: Array.isArray(data.music) ? data.music : [],
-      ebooks: Array.isArray(data.ebooks) ? data.ebooks : []
-    };
-
-    emptyStateEl.textContent = "No matching items found. Try a different search or clear your filter.";
-    renderTagButtons();
-    renderAll();
-  } catch (err) {
-    emptyStateEl.textContent = `Could not load data.json from ${DATA_URL}.`;
-    emptyStateEl.classList.remove("hidden");
-    console.error(err);
-  }
-}
-
-loadHubData();
-document.getElementById("year").textContent = new Date().getFullYear();
-
+      tagFiltersEl.querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeTag = btn.dataset.tag;
+          renderTagButtons();
+          renderAll();
         });
       });
     }
@@ -149,7 +137,7 @@ document.getElementById("year").textContent = new Date().getFullYear();
       const matchesTag = activeTag === "All" || item.tag === activeTag;
       if (!matchesTag) return false;
       if (!searchQuery) return true;
-      const haystack = `${item.title} ${item.desc} ${item.tag}`.toLowerCase();
+      const haystack = `${item.title || ""} ${item.desc || ""} ${item.tag || ""}`.toLowerCase();
       return haystack.includes(searchQuery);
     }
 
@@ -161,11 +149,9 @@ document.getElementById("year").textContent = new Date().getFullYear();
           <div>
             <div class="flex items-start justify-between gap-2 mb-2">
               <h3 class="font-medium text-white group-hover:text-amber-300 transition">${item.title}</h3>
-              <span class="shrink-0 text-[11px] font-medium px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700/60">
-                ${item.tag}
-              </span>
+              <span class="shrink-0 text-[11px] font-medium px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700/60">${item.tag || ""}</span>
             </div>
-            <p class="text-sm text-slate-400 leading-relaxed">${item.desc}</p>
+            <p class="text-sm text-slate-400 leading-relaxed">${item.desc || ""}</p>
           </div>
           <div class="mt-4 text-xs font-medium text-amber-400/90 group-hover:translate-x-0.5 transition inline-flex items-center gap-1">
             Open link <span>&rarr;</span>
@@ -176,12 +162,12 @@ document.getElementById("year").textContent = new Date().getFullYear();
 
     function renderAll() {
       let totalMatches = 0;
-
       Object.entries(HUB_DATA).forEach(([sectionKey, items]) => {
-        const filtered = items.filter(matchesFilters);
+        const list = Array.isArray(items) ? items : [];
+        const filtered = list.filter(matchesFilters);
         const sectionEl = document.querySelector(`[data-section="${sectionKey}"]`);
         renderCards(`${sectionKey}-grid`, filtered);
-        sectionEl.classList.toggle("hidden", filtered.length === 0);
+        if (sectionEl) sectionEl.classList.toggle("hidden", filtered.length === 0);
         totalMatches += filtered.length;
       });
 
@@ -194,6 +180,29 @@ document.getElementById("year").textContent = new Date().getFullYear();
         statusEl.classList.remove("hidden");
       } else {
         statusEl.classList.add("hidden");
+      }
+    }
+
+    async function loadHubData() {
+      emptyStateEl.textContent = "Loading hub items...";
+      emptyStateEl.classList.remove("hidden");
+      try {
+        const res = await fetch(DATA_URL, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        HUB_DATA = {
+          apps: Array.isArray(data.apps) ? data.apps : [],
+          videos: Array.isArray(data.videos) ? data.videos : [],
+          music: Array.isArray(data.music) ? data.music : [],
+          ebooks: Array.isArray(data.ebooks) ? data.ebooks : []
+        };
+        emptyStateEl.textContent = "No matching items found. Try a different search or clear your filter.";
+        renderTagButtons();
+        renderAll();
+      } catch (err) {
+        emptyStateEl.textContent = `Could not load ${DATA_URL} (${err.message}).`;
+        emptyStateEl.classList.remove("hidden");
+        console.error(err);
       }
     }
 
@@ -210,8 +219,7 @@ document.getElementById("year").textContent = new Date().getFullYear();
       renderAll();
     });
 
-    renderTagButtons();
-    renderAll();
+    loadHubData();
     document.getElementById("year").textContent = new Date().getFullYear();
   </script>
 </body>
