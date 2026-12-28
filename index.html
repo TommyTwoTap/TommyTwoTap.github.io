@@ -103,70 +103,23 @@
 
   <!-- Edit all your links right here -->
   <script>
-    const HUB_DATA = {
-      apps: [
-        {
-          title: "Fretboard Chart Builder",
-          desc: "Chord diagrams, audio playback, and chart building for iPad and desktop.",
-          url: "https://tommytwotap.github.io/fretboard-chart-builder",
-          tag: "Web App"
-        },
-        {
-          title: "Keep Mileage Tracker",
-          desc: "Lightweight mileage entry PWA with local draft saving and CSV export.",
-          url: "https://tommytwotap.github.io/keep-mileage",
-          tag: "PWA"
-        }
-      ],
-      videos: [
-        {
-          title: "All That Jazz — Live Clip",
-          desc: "Replace with your YouTube link and venue/date note.",
-          url: "https://youtube.com",
-          tag: "YouTube"
-        },
-        {
-          title: "The Zeros — Live Set",
-          desc: "Replace with your YouTube link and venue/date note.",
-          url: "https://youtube.com",
-          tag: "YouTube"
-        }
-      ],
-      music: [
-        {
-          title: "Jeff Beck — Blow by Blow",
-          desc: "Essential guitar-led jazz-fusion benchmark.",
-          url: "https://music.youtube.com",
-          tag: "Album"
-        },
-        {
-          title: "Julian Lage — World's Fair",
-          desc: "Solo acoustic guitar virtuosity and harmonic clarity.",
-          url: "https://music.youtube.com",
-          tag: "Album"
-        },
-        {
-          title: "John McLaughlin — My Goal's Beyond",
-          desc: "Classic acoustic fusion recording.",
-          url: "https://music.youtube.com",
-          tag: "Album"
-        }
-      ],
-      ebooks: [
-        {
-          title: "Ebook Title One",
-          desc: "Ensure Drive sharing is set to 'Anyone with the link can view'.",
-          url: "https://drive.google.com",
-          tag: "PDF / EPUB"
-        },
-        {
-          title: "Ebook Title Two",
-          desc: "Add author, edition, or a brief note for friends.",
-          url: "https://drive.google.com",
-          tag: "PDF / EPUB"
-        }
-      ]
-    };
+   let HUB_DATA = { apps: [], videos: [], music: [], ebooks: [] };
+const DATA_URL = "https://tommytwotap.github.io/hub-data/data.json";
+
+async function loadHubData() {
+  try {
+    const res = await fetch(DATA_URL, { cache: "no-store" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    HUB_DATA = await res.json();
+    renderTagButtons();
+    renderAll();
+  } catch (err) {
+    emptyStateEl.textContent = "Could not load hub data. Check DATA_URL or JSON syntax.";
+    emptyStateEl.classList.remove("hidden");
+    console.error(err);
+  }
+}
+
 
     let activeTag = "All";
     let searchQuery = "";
@@ -207,8 +160,9 @@
       tagFiltersEl.querySelectorAll("button").forEach(btn => {
         btn.addEventListener("click", () => {
           activeTag = btn.dataset.tag;
-          renderTagButtons();
-          renderAll();
+          loadHubData();
+document.getElementById("year").textContent = new Date().getFullYear();
+
         });
       });
     }
