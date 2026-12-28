@@ -24,10 +24,31 @@
     </div>
   </header>
 
-  <main class="max-w-5xl w-full mx-auto px-5 py-10 space-y-14 flex-1">
+  <main class="max-w-5xl w-full mx-auto px-5 py-8 space-y-12 flex-1">
+
+    <!-- Search & Tag Filter Bar -->
+    <section aria-label="Filter items" class="space-y-3 bg-slate-900/50 border border-slate-800/80 rounded-xl p-4">
+      <div class="flex flex-col sm:flex-row gap-3">
+        <input
+          id="search-input"
+          type="search"
+          placeholder="Search titles, notes, or tags..."
+          class="flex-1 px-4 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 transition"
+        />
+        <button
+          id="clear-filters"
+          type="button"
+          class="hidden sm:inline-flex items-center justify-center px-3 py-2 rounded-lg text-xs font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 transition"
+        >
+          Clear
+        </button>
+      </div>
+      <div id="tag-filters" class="flex flex-wrap gap-2"></div>
+      <p id="results-status" class="hidden text-xs text-slate-400 pt-1"></p>
+    </section>
 
     <!-- Section 1: Applications -->
-    <section id="apps" class="scroll-mt-24">
+    <section id="apps" data-section="apps" class="scroll-mt-24">
       <div class="flex items-baseline justify-between mb-5 border-b border-slate-800 pb-2">
         <h2 class="text-lg font-semibold text-amber-400">Applications</h2>
         <span class="text-xs text-slate-400">GitHub Pages</span>
@@ -36,7 +57,7 @@
     </section>
 
     <!-- Section 2: Band Videos -->
-    <section id="videos" class="scroll-mt-24">
+    <section id="videos" data-section="videos" class="scroll-mt-24">
       <div class="flex items-baseline justify-between mb-5 border-b border-slate-800 pb-2">
         <h2 class="text-lg font-semibold text-amber-400">Band Videos</h2>
         <span class="text-xs text-slate-400">YouTube</span>
@@ -45,7 +66,7 @@
     </section>
 
     <!-- Section 3: Favorite Music -->
-    <section id="music" class="scroll-mt-24">
+    <section id="music" data-section="music" class="scroll-mt-24">
       <div class="flex items-baseline justify-between mb-5 border-b border-slate-800 pb-2">
         <h2 class="text-lg font-semibold text-amber-400">Favorite Music</h2>
         <span class="text-xs text-slate-400">Streaming &amp; Artists</span>
@@ -54,13 +75,18 @@
     </section>
 
     <!-- Section 4: Ebooks -->
-    <section id="ebooks" class="scroll-mt-24">
+    <section id="ebooks" data-section="ebooks" class="scroll-mt-24">
       <div class="flex items-baseline justify-between mb-5 border-b border-slate-800 pb-2">
         <h2 class="text-lg font-semibold text-amber-400">Ebooks</h2>
         <span class="text-xs text-slate-400">Google Drive Collection</span>
       </div>
       <div id="ebooks-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
+
+    <!-- Empty State -->
+    <div id="empty-state" class="hidden text-center py-12 text-slate-400 text-sm">
+      No matching items found. Try a different search or clear your filter.
+    </div>
 
     <!-- Optional Future Ad / Sponsor Slot (Hidden until you want to use it) -->
     <!--
@@ -142,6 +168,59 @@
       ]
     };
 
+    let activeTag = "All";
+    let searchQuery = "";
+
+    const searchInput = document.getElementById("search-input");
+    const clearBtn = document.getElementById("clear-filters");
+    const tagFiltersEl = document.getElementById("tag-filters");
+    const statusEl = document.getElementById("results-status");
+    const emptyStateEl = document.getElementById("empty-state");
+
+    // Automatically collect unique tags from HUB_DATA
+    function getAllTags() {
+      const tags = new Set();
+      Object.values(HUB_DATA).flat().forEach(item => {
+        if (item.tag) tags.add(item.tag);
+      });
+      return ["All", ...Array.from(tags).sort()];
+    }
+
+    function renderTagButtons() {
+      const tags = getAllTags();
+      tagFiltersEl.innerHTML = tags.map(tag => {
+        const isActive = tag === activeTag;
+        const classes = isActive
+          ? "bg-amber-500 text-slate-950 border-amber-400 font-semibold"
+          : "bg-slate-950 text-slate-300 border-slate-700 hover:border-amber-500/60 hover:text-white";
+        return `
+          <button
+            type="button"
+            data-tag="${tag}"
+            class="px-3 py-1 rounded-full text-xs border transition ${classes}"
+          >
+            ${tag}
+          </button>
+        `;
+      }).join("");
+
+      tagFiltersEl.querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeTag = btn.dataset.tag;
+          renderTagButtons();
+          renderAll();
+        });
+      });
+    }
+
+    function matchesFilters(item) {
+      const matchesTag = activeTag === "All" || item.tag === activeTag;
+      if (!matchesTag) return false;
+      if (!searchQuery) return true;
+      const haystack = `${item.title} ${item.desc} ${item.tag}`.toLowerCase();
+      return haystack.includes(searchQuery);
+    }
+
     function renderCards(containerId, items) {
       const container = document.getElementById(containerId);
       container.innerHTML = items.map(item => `
@@ -160,14 +239,48 @@
             Open link <span>&rarr;</span>
           </div>
         </a>
-      `).join('');
+      `).join("");
     }
 
-    renderCards('apps-grid', HUB_DATA.apps);
-    renderCards('videos-grid', HUB_DATA.videos);
-    renderCards('music-grid', HUB_DATA.music);
-    renderCards('ebooks-grid', HUB_DATA.ebooks);
-    document.getElementById('year').textContent = new Date().getFullYear();
+    function renderAll() {
+      let totalMatches = 0;
+
+      Object.entries(HUB_DATA).forEach(([sectionKey, items]) => {
+        const filtered = items.filter(matchesFilters);
+        const sectionEl = document.querySelector(`[data-section="${sectionKey}"]`);
+        renderCards(`${sectionKey}-grid`, filtered);
+        sectionEl.classList.toggle("hidden", filtered.length === 0);
+        totalMatches += filtered.length;
+      });
+
+      const isFiltering = activeTag !== "All" || searchQuery.length > 0;
+      clearBtn.classList.toggle("hidden", !isFiltering);
+      emptyStateEl.classList.toggle("hidden", totalMatches > 0);
+
+      if (isFiltering) {
+        statusEl.textContent = `Showing ${totalMatches} item${totalMatches === 1 ? "" : "s"}`;
+        statusEl.classList.remove("hidden");
+      } else {
+        statusEl.classList.add("hidden");
+      }
+    }
+
+    searchInput.addEventListener("input", (e) => {
+      searchQuery = e.target.value.trim().toLowerCase();
+      renderAll();
+    });
+
+    clearBtn.addEventListener("click", () => {
+      activeTag = "All";
+      searchQuery = "";
+      searchInput.value = "";
+      renderTagButtons();
+      renderAll();
+    });
+
+    renderTagButtons();
+    renderAll();
+    document.getElementById("year").textContent = new Date().getFullYear();
   </script>
 </body>
 </html>
