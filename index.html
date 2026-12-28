@@ -106,61 +106,39 @@
    let HUB_DATA = { apps: [], videos: [], music: [], ebooks: [] };
 const DATA_URL = "https://tommytwotap.github.io/hub-data/data.json";
 
+const searchInput = document.getElementById("search-input");
+const clearBtn = document.getElementById("clear-filters");
+const tagFiltersEl = document.getElementById("tag-filters");
+const statusEl = document.getElementById("results-status");
+const emptyStateEl = document.getElementById("empty-state");
+
 async function loadHubData() {
+  emptyStateEl.textContent = "Loading hub items...";
+  emptyStateEl.classList.remove("hidden");
+
   try {
     const res = await fetch(DATA_URL, { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    HUB_DATA = await res.json();
+
+    const data = await res.json();
+    HUB_DATA = {
+      apps: Array.isArray(data.apps) ? data.apps : [],
+      videos: Array.isArray(data.videos) ? data.videos : [],
+      music: Array.isArray(data.music) ? data.music : [],
+      ebooks: Array.isArray(data.ebooks) ? data.ebooks : []
+    };
+
+    emptyStateEl.textContent = "No matching items found. Try a different search or clear your filter.";
     renderTagButtons();
     renderAll();
   } catch (err) {
-    emptyStateEl.textContent = "Could not load hub data. Check DATA_URL or JSON syntax.";
+    emptyStateEl.textContent = `Could not load data.json from ${DATA_URL}.`;
     emptyStateEl.classList.remove("hidden");
     console.error(err);
   }
 }
 
-
-    let activeTag = "All";
-    let searchQuery = "";
-
-    const searchInput = document.getElementById("search-input");
-    const clearBtn = document.getElementById("clear-filters");
-    const tagFiltersEl = document.getElementById("tag-filters");
-    const statusEl = document.getElementById("results-status");
-    const emptyStateEl = document.getElementById("empty-state");
-
-    // Automatically collect unique tags from HUB_DATA
-    function getAllTags() {
-      const tags = new Set();
-      Object.values(HUB_DATA).flat().forEach(item => {
-        if (item.tag) tags.add(item.tag);
-      });
-      return ["All", ...Array.from(tags).sort()];
-    }
-
-    function renderTagButtons() {
-      const tags = getAllTags();
-      tagFiltersEl.innerHTML = tags.map(tag => {
-        const isActive = tag === activeTag;
-        const classes = isActive
-          ? "bg-amber-500 text-slate-950 border-amber-400 font-semibold"
-          : "bg-slate-950 text-slate-300 border-slate-700 hover:border-amber-500/60 hover:text-white";
-        return `
-          <button
-            type="button"
-            data-tag="${tag}"
-            class="px-3 py-1 rounded-full text-xs border transition ${classes}"
-          >
-            ${tag}
-          </button>
-        `;
-      }).join("");
-
-      tagFiltersEl.querySelectorAll("button").forEach(btn => {
-        btn.addEventListener("click", () => {
-          activeTag = btn.dataset.tag;
-          loadHubData();
+loadHubData();
 document.getElementById("year").textContent = new Date().getFullYear();
 
         });
