@@ -1,10 +1,173 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>TommyTwoTap.github.io</title>
-  </head>
-  <body>
-  </body>
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tom Wakeen — Music, Apps & Library</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased min-h-screen flex flex-col">
+
+  <!-- Header & Quick Nav -->
+  <header class="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur sticky top-0 z-10">
+    <div class="max-w-5xl mx-auto px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 class="text-xl font-bold tracking-tight text-white">Tom Wakeen</h1>
+        <p class="text-xs text-slate-400">Apps, Live Videos, Favorite Music &amp; Ebooks</p>
+      </div>
+      <nav class="flex flex-wrap gap-2 text-sm">
+        <a href="#apps" class="px-3 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-800 transition">Apps</a>
+        <a href="#videos" class="px-3 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-800 transition">Band Videos</a>
+        <a href="#music" class="px-3 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-800 transition">Favorite Music</a>
+        <a href="#ebooks" class="px-3 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-800 transition">Ebooks</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-5xl w-full mx-auto px-5 py-10 space-y-14 flex-1">
+
+    <!-- Section 1: Applications -->
+    <section id="apps" class="scroll-mt-24">
+      <div class="flex items-baseline justify-between mb-5 border-b border-slate-800 pb-2">
+        <h2 class="text-lg font-semibold text-amber-400">Applications</h2>
+        <span class="text-xs text-slate-400">GitHub Pages</span>
+      </div>
+      <div id="apps-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- Section 2: Band Videos -->
+    <section id="videos" class="scroll-mt-24">
+      <div class="flex items-baseline justify-between mb-5 border-b border-slate-800 pb-2">
+        <h2 class="text-lg font-semibold text-amber-400">Band Videos</h2>
+        <span class="text-xs text-slate-400">YouTube</span>
+      </div>
+      <div id="videos-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- Section 3: Favorite Music -->
+    <section id="music" class="scroll-mt-24">
+      <div class="flex items-baseline justify-between mb-5 border-b border-slate-800 pb-2">
+        <h2 class="text-lg font-semibold text-amber-400">Favorite Music</h2>
+        <span class="text-xs text-slate-400">Streaming &amp; Artists</span>
+      </div>
+      <div id="music-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- Section 4: Ebooks -->
+    <section id="ebooks" class="scroll-mt-24">
+      <div class="flex items-baseline justify-between mb-5 border-b border-slate-800 pb-2">
+        <h2 class="text-lg font-semibold text-amber-400">Ebooks</h2>
+        <span class="text-xs text-slate-400">Google Drive Collection</span>
+      </div>
+      <div id="ebooks-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- Optional Future Ad / Sponsor Slot (Hidden until you want to use it) -->
+    <!--
+    <aside id="sponsor-slot" class="border border-dashed border-slate-800 rounded-xl p-6 text-center text-xs text-slate-500">
+      Future music sponsor / ad unit goes here
+    </aside>
+    -->
+
+  </main>
+
+  <footer class="border-t border-slate-800/80 py-6 text-center text-xs text-slate-500">
+    <p>&copy; <span id="year"></span> Tom Wakeen &middot; Hosted ad-free on GitHub Pages</p>
+  </footer>
+
+  <!-- Edit all your links right here -->
+  <script>
+    const HUB_DATA = {
+      apps: [
+        {
+          title: "Fretboard Chart Builder",
+          desc: "Chord diagrams, audio playback, and chart building for iPad and desktop.",
+          url: "https://tommytwotap.github.io/fretboard-chart-builder",
+          tag: "Web App"
+        },
+        {
+          title: "Keep Mileage Tracker",
+          desc: "Lightweight mileage entry PWA with local draft saving and CSV export.",
+          url: "https://tommytwotap.github.io/keep-mileage",
+          tag: "PWA"
+        }
+      ],
+      videos: [
+        {
+          title: "All That Jazz — Live Clip",
+          desc: "Replace with your YouTube link and venue/date note.",
+          url: "https://youtube.com",
+          tag: "YouTube"
+        },
+        {
+          title: "The Zeros — Live Set",
+          desc: "Replace with your YouTube link and venue/date note.",
+          url: "https://youtube.com",
+          tag: "YouTube"
+        }
+      ],
+      music: [
+        {
+          title: "Jeff Beck — Blow by Blow",
+          desc: "Essential guitar-led jazz-fusion benchmark.",
+          url: "https://music.youtube.com",
+          tag: "Album"
+        },
+        {
+          title: "Julian Lage — World's Fair",
+          desc: "Solo acoustic guitar virtuosity and harmonic clarity.",
+          url: "https://music.youtube.com",
+          tag: "Album"
+        },
+        {
+          title: "John McLaughlin — My Goal's Beyond",
+          desc: "Classic acoustic fusion recording.",
+          url: "https://music.youtube.com",
+          tag: "Album"
+        }
+      ],
+      ebooks: [
+        {
+          title: "Ebook Title One",
+          desc: "Ensure Drive sharing is set to 'Anyone with the link can view'.",
+          url: "https://drive.google.com",
+          tag: "PDF / EPUB"
+        },
+        {
+          title: "Ebook Title Two",
+          desc: "Add author, edition, or a brief note for friends.",
+          url: "https://drive.google.com",
+          tag: "PDF / EPUB"
+        }
+      ]
+    };
+
+    function renderCards(containerId, items) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = items.map(item => `
+        <a href="${item.url}" target="_blank" rel="noopener noreferrer"
+           class="group flex flex-col justify-between p-5 rounded-xl bg-slate-900 border border-slate-800 hover:border-amber-500/60 hover:bg-slate-900/80 transition">
+          <div>
+            <div class="flex items-start justify-between gap-2 mb-2">
+              <h3 class="font-medium text-white group-hover:text-amber-300 transition">${item.title}</h3>
+              <span class="shrink-0 text-[11px] font-medium px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700/60">
+                ${item.tag}
+              </span>
+            </div>
+            <p class="text-sm text-slate-400 leading-relaxed">${item.desc}</p>
+          </div>
+          <div class="mt-4 text-xs font-medium text-amber-400/90 group-hover:translate-x-0.5 transition inline-flex items-center gap-1">
+            Open link <span>&rarr;</span>
+          </div>
+        </a>
+      `).join('');
+    }
+
+    renderCards('apps-grid', HUB_DATA.apps);
+    renderCards('videos-grid', HUB_DATA.videos);
+    renderCards('music-grid', HUB_DATA.music);
+    renderCards('ebooks-grid', HUB_DATA.ebooks);
+    document.getElementById('year').textContent = new Date().getFullYear();
+  </script>
+</body>
 </html>
