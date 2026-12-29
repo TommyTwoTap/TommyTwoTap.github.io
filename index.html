@@ -8,19 +8,14 @@
 </head>
 <body class="bg-slate-950 text-slate-100 antialiased min-h-screen flex flex-col">
 
-  <!-- Header & Quick Nav -->
+  <!-- Header & Dynamic Quick Nav -->
   <header class="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur sticky top-0 z-10">
     <div class="max-w-5xl mx-auto px-5 py-4 flex flex-wrap items-center justify-between gap-4">
       <div>
         <h1 class="text-xl font-bold tracking-tight text-white">Tom Wakeen</h1>
         <p class="text-xs text-slate-400">Apps, Live Videos, Favorite Music &amp; Ebooks</p>
       </div>
-      <div id="sections-container" class="space-y-12"></div>
-        <a href="#apps" class="px-3 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-800 transition">Apps</a>
-        <a href="#videos" class="px-3 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-800 transition">Band Videos</a>
-        <a href="#music" class="px-3 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-800 transition">Favorite Music</a>
-        <a href="#ebooks" class="px-3 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-800 transition">Ebooks</a>
-      </nav>
+      <nav id="quick-nav" class="flex flex-wrap gap-2 text-sm"></nav>
     </div>
   </header>
 
@@ -47,41 +42,8 @@
       <p id="results-status" class="hidden text-xs text-slate-400 pt-1"></p>
     </section>
 
-    <!-- Section 1: Applications -->
-    <section id="apps" data-section="apps" class="scroll-mt-24">
-      <div class="flex items-baseline justify-between mb-5 border-b border-slate-800 pb-2">
-        <h2 class="text-lg font-semibold text-amber-400">Applications</h2>
-        <span class="text-xs text-slate-400">GitHub Pages</span>
-      </div>
-      <div id="apps-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-    </section>
-
-    <!-- Section 2: Band Videos -->
-    <section id="videos" data-section="videos" class="scroll-mt-24">
-      <div class="flex items-baseline justify-between mb-5 border-b border-slate-800 pb-2">
-        <h2 class="text-lg font-semibold text-amber-400">Band Videos</h2>
-        <span class="text-xs text-slate-400">YouTube</span>
-      </div>
-      <div id="videos-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-    </section>
-
-    <!-- Section 3: Favorite Music -->
-    <section id="music" data-section="music" class="scroll-mt-24">
-      <div class="flex items-baseline justify-between mb-5 border-b border-slate-800 pb-2">
-        <h2 class="text-lg font-semibold text-amber-400">Favorite Music</h2>
-        <span class="text-xs text-slate-400">Streaming &amp; Artists</span>
-      </div>
-      <div id="music-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-    </section>
-
-    <!-- Section 4: Ebooks -->
-    <section id="ebooks" data-section="ebooks" class="scroll-mt-24">
-      <div class="flex items-baseline justify-between mb-5 border-b border-slate-800 pb-2">
-        <h2 class="text-lg font-semibold text-amber-400">Ebooks</h2>
-        <span class="text-xs text-slate-400">Google Drive Collection</span>
-      </div>
-      <div id="ebooks-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-    </section>
+    <!-- Dynamic Sections Container -->
+    <div id="sections-container" class="space-y-12"></div>
 
     <!-- Empty / Loading State -->
     <div id="empty-state" class="hidden text-center py-12 text-slate-400 text-sm">
@@ -94,13 +56,17 @@
     <p>&copy; <span id="year"></span> Tom Wakeen &middot; Hosted ad-free on GitHub Pages</p>
   </footer>
 
-  <  <script>
+  <script>
     const DATA_URL = "https://tommytwotap.github.io/hub-data/data.json";
     const SECTION_META = {
-      apps:   { title: "Applications",  subtitle: "GitHub Pages" },
-      videos: { title: "Band Videos",   subtitle: "YouTube" },
-      music:  { title: "Favorite Music", subtitle: "Streaming & Artists" },
-      ebooks: { title: "Ebooks",        subtitle: "Google Drive Collection" }
+      apps:                { title: "Applications",      subtitle: "GitHub Pages" },
+      videos:              { title: "Band Videos",       subtitle: "YouTube" },
+      music:               { title: "Favorite Music",    subtitle: "Streaming & Artists" },
+      ebooks:              { title: "Ebooks",            subtitle: "Google Drive Collection" },
+      audiobook:           { title: "Audiobooks",        subtitle: "Google Drive" },
+      "music instruction": { title: "Music Instruction", subtitle: "Lessons & Theory" },
+      "backing tracks":    { title: "Backing Tracks",    subtitle: "Practice & Jam" },
+      song:                { title: "Songs",             subtitle: "Tracks" }
     };
 
     let HUB_DATA = {};
@@ -130,11 +96,18 @@
         .replace(/"/g, "&quot;");
     }
 
+    function getOrderedKeys() {
+      const keys = Object.keys(HUB_DATA).filter(k => k !== "order" && Array.isArray(HUB_DATA[k]));
+      const preferred = Array.isArray(HUB_DATA.order) ? HUB_DATA.order : [];
+      const ordered = preferred.filter(k => keys.includes(k));
+      const remaining = keys.filter(k => !ordered.includes(k));
+      return [...ordered, ...remaining];
+    }
+
     function getAllTags() {
       const tags = new Set();
-      Object.values(HUB_DATA).forEach(items => {
-        if (!Array.isArray(items)) return;
-        items.forEach(item => {
+      getOrderedKeys().forEach(key => {
+        HUB_DATA[key].forEach(item => {
           if (item?.tag) tags.add(item.tag);
         });
       });
@@ -187,21 +160,14 @@
         </a>
       `;
     }
-function getOrderedKeys() {
-  const keys = Object.keys(HUB_DATA).filter(k => k !== "order" && Array.isArray(HUB_DATA[k]));
-  const preferred = Array.isArray(HUB_DATA.order) ? HUB_DATA.order : [];
 
-  const ordered = preferred.filter(k => keys.includes(k));
-  const remaining = keys.filter(k => !ordered.includes(k));
-  return [...ordered, ...remaining];
-}
     function renderAll() {
       const keys = getOrderedKeys();
       let totalMatches = 0;
       const visibleSections = [];
 
       const sectionsHtml = keys.map(key => {
-        const items = Array.isArray(HUB_DATA[key]) ? HUB_DATA[key] : [];
+        const items = HUB_DATA[key];
         const filtered = items.filter(matchesFilters);
         if (filtered.length === 0) return "";
 
@@ -279,6 +245,5 @@ function getOrderedKeys() {
     loadHubData();
     document.getElementById("year").textContent = new Date().getFullYear();
   </script>
-
 </body>
 </html>
