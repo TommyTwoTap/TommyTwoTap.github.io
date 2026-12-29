@@ -15,7 +15,7 @@
         <h1 class="text-xl font-bold tracking-tight text-white">Tom Wakeen</h1>
         <p class="text-xs text-slate-400">Apps, Live Videos, Favorite Music &amp; Ebooks</p>
       </div>
-      <nav class="flex flex-wrap gap-2 text-sm">
+      <div id="sections-container" class="space-y-12"></div>
         <a href="#apps" class="px-3 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-800 transition">Apps</a>
         <a href="#videos" class="px-3 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-800 transition">Band Videos</a>
         <a href="#music" class="px-3 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-800 transition">Favorite Music</a>
@@ -94,34 +94,63 @@
     <p>&copy; <span id="year"></span> Tom Wakeen &middot; Hosted ad-free on GitHub Pages</p>
   </footer>
 
-  <script>
+  <  <script>
     const DATA_URL = "https://tommytwotap.github.io/hub-data/data.json";
-    let HUB_DATA = { apps: [], videos: [], music: [], ebooks: [] };
+    const SECTION_META = {
+      apps:   { title: "Applications",  subtitle: "GitHub Pages" },
+      videos: { title: "Band Videos",   subtitle: "YouTube" },
+      music:  { title: "Favorite Music", subtitle: "Streaming & Artists" },
+      ebooks: { title: "Ebooks",        subtitle: "Google Drive Collection" }
+    };
+
+    let HUB_DATA = {};
     let activeTag = "All";
     let searchQuery = "";
 
+    const quickNavEl = document.getElementById("quick-nav");
+    const sectionsContainerEl = document.getElementById("sections-container");
     const searchInput = document.getElementById("search-input");
     const clearBtn = document.getElementById("clear-filters");
     const tagFiltersEl = document.getElementById("tag-filters");
     const statusEl = document.getElementById("results-status");
     const emptyStateEl = document.getElementById("empty-state");
 
+    function formatTitle(key) {
+      if (SECTION_META[key]?.title) return SECTION_META[key].title;
+      return key
+        .replace(/[_-]+/g, " ")
+        .replace(/\b\w/g, c => c.toUpperCase());
+    }
+
+    function escapeHtml(str = "") {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
     function getAllTags() {
       const tags = new Set();
-      Object.values(HUB_DATA).flat().forEach(item => {
-        if (item && item.tag) tags.add(item.tag);
+      Object.values(HUB_DATA).forEach(items => {
+        if (!Array.isArray(items)) return;
+        items.forEach(item => {
+          if (item?.tag) tags.add(item.tag);
+        });
       });
       return ["All", ...Array.from(tags).sort()];
     }
 
     function renderTagButtons() {
       const tags = getAllTags();
+      if (!tags.includes(activeTag)) activeTag = "All";
+
       tagFiltersEl.innerHTML = tags.map(tag => {
         const isActive = tag === activeTag;
         const classes = isActive
           ? "bg-amber-500 text-slate-950 border-amber-400 font-semibold"
           : "bg-slate-950 text-slate-300 border-slate-700 hover:border-amber-500/60 hover:text-white";
-        return `<button type="button" data-tag="${tag}" class="px-3 py-1 rounded-full text-xs border transition ${classes}">${tag}</button>`;
+        return `<button type="button" data-tag="${escapeHtml(tag)}" class="px-3 py-1 rounded-full text-xs border transition ${classes}">${escapeHtml(tag)}</button>`;
       }).join("");
 
       tagFiltersEl.querySelectorAll("button").forEach(btn => {
@@ -141,35 +170,65 @@
       return haystack.includes(searchQuery);
     }
 
-    function renderCards(containerId, items) {
-      const container = document.getElementById(containerId);
-      container.innerHTML = items.map(item => `
-        <a href="${item.url}" target="_blank" rel="noopener noreferrer"
+    function renderCard(item) {
+      return `
+        <a href="${escapeHtml(item.url || "#")}" target="_blank" rel="noopener noreferrer"
            class="group flex flex-col justify-between p-5 rounded-xl bg-slate-900 border border-slate-800 hover:border-amber-500/60 hover:bg-slate-900/80 transition">
           <div>
             <div class="flex items-start justify-between gap-2 mb-2">
-              <h3 class="font-medium text-white group-hover:text-amber-300 transition">${item.title}</h3>
-              <span class="shrink-0 text-[11px] font-medium px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700/60">${item.tag || ""}</span>
+              <h3 class="font-medium text-white group-hover:text-amber-300 transition">${escapeHtml(item.title || "")}</h3>
+              <span class="shrink-0 text-[11px] font-medium px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700/60">${escapeHtml(item.tag || "")}</span>
             </div>
-            <p class="text-sm text-slate-400 leading-relaxed">${item.desc || ""}</p>
+            <p class="text-sm text-slate-400 leading-relaxed">${escapeHtml(item.desc || "")}</p>
           </div>
           <div class="mt-4 text-xs font-medium text-amber-400/90 group-hover:translate-x-0.5 transition inline-flex items-center gap-1">
             Open link <span>&rarr;</span>
           </div>
         </a>
-      `).join("");
+      `;
     }
+function getOrderedKeys() {
+  const keys = Object.keys(HUB_DATA).filter(k => k !== "order" && Array.isArray(HUB_DATA[k]));
+  const preferred = Array.isArray(HUB_DATA.order) ? HUB_DATA.order : [];
 
+  const ordered = preferred.filter(k => keys.includes(k));
+  const remaining = keys.filter(k => !ordered.includes(k));
+  return [...ordered, ...remaining];
+}
     function renderAll() {
+      const keys = getOrderedKeys();
       let totalMatches = 0;
-      Object.entries(HUB_DATA).forEach(([sectionKey, items]) => {
-        const list = Array.isArray(items) ? items : [];
-        const filtered = list.filter(matchesFilters);
-        const sectionEl = document.querySelector(`[data-section="${sectionKey}"]`);
-        renderCards(`${sectionKey}-grid`, filtered);
-        if (sectionEl) sectionEl.classList.toggle("hidden", filtered.length === 0);
+      const visibleSections = [];
+
+      const sectionsHtml = keys.map(key => {
+        const items = Array.isArray(HUB_DATA[key]) ? HUB_DATA[key] : [];
+        const filtered = items.filter(matchesFilters);
+        if (filtered.length === 0) return "";
+
         totalMatches += filtered.length;
-      });
+        visibleSections.push({ key, title: formatTitle(key) });
+
+        const subtitle = SECTION_META[key]?.subtitle || `${filtered.length} item${filtered.length === 1 ? "" : "s"}`;
+        return `
+          <section id="${escapeHtml(key)}" class="scroll-mt-24">
+            <div class="flex items-baseline justify-between mb-5 border-b border-slate-800 pb-2">
+              <h2 class="text-lg font-semibold text-amber-400">${escapeHtml(formatTitle(key))}</h2>
+              <span class="text-xs text-slate-400">${escapeHtml(subtitle)}</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              ${filtered.map(renderCard).join("")}
+            </div>
+          </section>
+        `;
+      }).join("");
+
+      sectionsContainerEl.innerHTML = sectionsHtml;
+
+      quickNavEl.innerHTML = visibleSections.map(sec => `
+        <a href="#${escapeHtml(sec.key)}" class="px-3 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-800 transition">
+          ${escapeHtml(sec.title)}
+        </a>
+      `).join("");
 
       const isFiltering = activeTag !== "All" || searchQuery.length > 0;
       clearBtn.classList.toggle("hidden", !isFiltering);
@@ -190,12 +249,10 @@
         const res = await fetch(DATA_URL, { cache: "no-store" });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        HUB_DATA = {
-          apps: Array.isArray(data.apps) ? data.apps : [],
-          videos: Array.isArray(data.videos) ? data.videos : [],
-          music: Array.isArray(data.music) ? data.music : [],
-          ebooks: Array.isArray(data.ebooks) ? data.ebooks : []
-        };
+        if (!data || typeof data !== "object" || Array.isArray(data)) {
+          throw new Error("Top-level JSON must be an object");
+        }
+        HUB_DATA = data;
         emptyStateEl.textContent = "No matching items found. Try a different search or clear your filter.";
         renderTagButtons();
         renderAll();
@@ -222,5 +279,6 @@
     loadHubData();
     document.getElementById("year").textContent = new Date().getFullYear();
   </script>
+
 </body>
 </html>
